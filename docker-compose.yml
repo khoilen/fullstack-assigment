@@ -1,0 +1,15 @@
+services:
+  schedule-task:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DEFAULT_MAX_RETRIES: 3
+      DEFAULT_TIMEOUT_MS: 10000
+      SCHEDULER_POLL_INTERVAL_MS: 1000
+    volumes:
+      - schedule-data:/app/data
+
+volumes:
+  schedule-data:

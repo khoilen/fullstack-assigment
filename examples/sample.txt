@@ -1,0 +1,2 @@
+Schedule task sample file.
+This file is used by the smoke tests and curl examples.

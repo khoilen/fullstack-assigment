@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: Schedule Task Application API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is alive
+  /ready:
+    get:
+      summary: Readiness check
+      responses:
+        "200":
+          description: Repository is readable
+  /docs:
+    get:
+      summary: Swagger UI
+      responses:
+        "200":
+          description: Browser-based API documentation
+  /openapi.yaml:
+    get:
+      summary: Raw OpenAPI document
+      responses:
+        "200":
+          description: OpenAPI YAML document
+  /api/schedules:
+    post:
+      summary: Create schedule task
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleRequest"
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Validation error
+    get:
+      summary: List schedules
+      responses:
+        "200":
+          description: Schedule list
+  /api/schedules/push:
+    post:
+      summary: Push schedule task from external system
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleRequest"
+      responses:
+        "202":
+          description: Queued
+        "200":
+          description: Existing task returned for duplicate idempotency key
+  /api/schedules/{id}:
+    get:
+      summary: Get schedule detail
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: Schedule detail
+        "404":
+          description: Not found
+  /api/schedules/{id}/cancel:
+    patch:
+      summary: Cancel pending, retrying or paused schedule
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: Canceled
+        "409":
+          description: Invalid state
+  /api/schedules/{id}/pause:
+    patch:
+      summary: Pause pending or retrying schedule
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: Paused
+  /api/schedules/{id}/resume:
+    patch:
+      summary: Resume paused schedule
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      responses:
+        "200":
+          description: Resumed
+components:
+  parameters:
+    CorrelationId:
+      name: x-correlation-id
+      in: header
+      required: false
+      schema:
+        type: string
+    ScheduleId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateScheduleRequest:
+      type: object
+      required: [type, payload]
+      properties:
+        type:
+          type: string
+          enum: [FILE_READ, FILE_IMPORT, FORM_FILL, EMAIL]
+        payload:
+          oneOf:
+            - $ref: "#/components/schemas/FileReadPayload"
+            - $ref: "#/components/schemas/FileImportPayload"
+            - $ref: "#/components/schemas/FormFillPayload"
+            - $ref: "#/components/schemas/EmailPayload"
+        scheduleAt:
+          type: string
+          format: date-time
+        cronExpr:
+          type: string
+          example: "*/5 * * * *"
+        idempotencyKey:
+          type: string
+        maxRetries:
+          type: integer
+          default: 3
+        timeoutMs:
+          type: integer
+          default: 10000
+    FileReadPayload:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: string
+    FileImportPayload:
+      type: object
+      required: [paths]
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+    FormFillPayload:
+      type: object
+      required: [template, data]
+      properties:
+        template:
+          type: object
+        data:
+          type: object
+    EmailPayload:
+      type: object
+      required: [recipients, subject, body]
+      properties:
+        recipients:
+          type: array
+          items:
+            type: string
+            format: email
+        subject:
+          type: string
+        body:
+          type: string

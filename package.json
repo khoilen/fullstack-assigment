@@ -1,0 +1,16 @@
+{
+  "name": "schedule-task-application",
+  "version": "1.0.0",
+  "description": "Schedule Task Application assignment",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "smoke": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
